@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ObraFácil · Gerador de Orçamentos</title>
+<meta name="description" content="Gere orçamentos profissionais de construção em menos de 2 minutos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ============================================
+   DESIGN TOKENS & RESET
+   ============================================ */
+:root {
+  --green:       #1D9E75;
+  --green-dark:  #0F6E56;
+  --green-light: #E1F5EE;
+  --green-mid:   #9FE1CB;
+  --green-text:  #085041;
+  --amber:       #EF9F27;
+  --amber-light: #FAEEDA;
+  --red:         #E24B4A;
+  --red-light:   #FCEBEB;
+  --text:        #1a1a1a;
+  --text-2:      #555;
+  --text-3:      #888;
+  --bg:          #ffffff;
+  --bg-2:        #f6f7f5;
+  --bg-3:        #ededeb;
+  --border:      rgba(0,0,0,0.10);
+  --border-2:    rgba(0,0,0,0.18);
+  --radius:      10px;
+  --radius-lg:   16px;
+  --shadow:      0 2px 12px rgba(0,0,0,0.07);
+  --font:        'DM Sans', system-ui, sans-serif;
+  --mono:        'DM Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg-2);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+button { cursor: pointer; font-family: var(--font); }
+input, select, textarea { font-family: var(--font); }
+img { max-width: 100%; }
+
+/* ============================================
+   SCREENS (landing / app)
+   ============================================ */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ============================================
+   LANDING PAGE
+   ============================================ */
+#landing {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  background: linear-gradient(160deg, #f0faf6 0%, #ffffff 50%, #fafaf8 100%);
+  position: relative;
+  overflow: hidden;
+}
+/* decorative bg blobs */
+#landing::before {
+  content: '';
+  position: absolute;
+  width: 500px; height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(29,158,117,0.08) 0%, transparent 70%);
+  top: -120px; right: -120px;
+  pointer-events: none;
+}
+#landing::after {
+  content: '';
+  position: absolute;
+  width: 350px; height: 350px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(29,158,117,0.06) 0%, transparent 70%);
+  bottom: -80px; left: -80px;
+  pointer-events: none;
+}
+.landing-inner {
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+.landing-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--green-light);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--green-mid);
+}
+.landing-logo {
+  width: 64px; height: 64px;
+  background: var(--green);
+  border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  margin: 0 auto 1.25rem;
+  box-shadow: 0 8px 24px rgba(29,158,117,0.25);
+}
+.landing-title {
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin-bottom: 1rem;
+}
+.landing-title span { color: var(--green); }
+.landing-desc {
+  font-size: 1.05rem;
+  color: var(--text-2);
+  line-height: 1.65;
+  margin-bottom: 2rem;
+  font-weight: 400;
+}
+.landing-features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 2.25rem;
+  text-align: left;
+}
+.feat-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-2);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+.feat-icon {
+  width: 28px; height: 28px;
+  background: var(--green-light);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.btn-start {
+  width: 100%;
+  padding: 15px;
+  background: var(--green);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: 0 4px 16px rgba(29,158,117,0.3);
+}
+.btn-start:hover { background: var(--green-dark); box-shadow: 0 6px 20px rgba(29,158,117,0.35); }
+.btn-start:active { transform: scale(0.985); }
+.landing-footer {
+  margin-top: 1.5rem;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ============================================
+   APP SHELL
+   ============================================ */
+#app {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* Header */
+.app-header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.app-icon {
+  width: 34px; height: 34px;
+  background: var(--green);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.app-header-text h1 { font-size: 15px; font-weight: 600; }
+.app-header-text p { font-size: 11px; color: var(--text-3); }
+.btn-back {
+  margin-left: auto;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* Step tabs */
+.tabs {
+  display: flex;
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  flex: 1;
+  padding: 11px 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+  transition: all 0.15s;
+  user-select: none;
+}
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+.tab.done { color: var(--green-dark); }
+
+/* Content */
+.content {
+  flex: 1;
+  padding: 20px 16px 40px;
+}
+
+/* Section titles */
+.section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 20px 0 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.section-label:first-child { margin-top: 0; }
+
+/* Form elements */
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  margin-bottom: 5px;
+  margin-top: 14px;
+}
+label:first-child { margin-top: 0; }
+input[type="text"],
+input[type="number"],
+input[type="tel"],
+select {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 14px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+  background: white;
+  color: var(--text);
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+input:focus, select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,158,117,0.1); }
+select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 label { margin-top: 0; }
+.row2 > div { display: flex; flex-direction: column; }
+
+/* Logo upload */
+.logo-area {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.logo-area > div:first-child { flex: 1; }
+.logo-box {
+  width: 52px; height: 52px;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--border-2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--text-3);
+  text-align: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.15s;
+  background: var(--bg-2);
+  line-height: 1.3;
+  padding: 4px;
+}
+.logo-box:hover { border-color: var(--green); }
+.logo-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+
+/* Material coefficients rows */
+.coeff-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.coeff-row:last-child { border-bottom: none; }
+.coeff-name { flex: 1; color: var(--text-2); font-size: 13px; }
+.coeff-unit { font-size: 11px; color: var(--text-3); width: 60px; text-align: right; }
+.coeff-input {
+  width: 80px !important;
+  padding: 5px 8px !important;
+  font-size: 12px !important;
+  text-align: right;
+  font-family: var(--mono) !important;
+}
+
+/* Buttons */
+.btn-primary {
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px;
+  background: var(--green);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background 0.15s, transform 0.1s;
+  box-shadow: 0 3px 12px rgba(29,158,117,0.25);
+}
+.btn-primary:hover { background: var(--green-dark); }
+.btn-primary:active { transform: scale(0.985); }
+
+.btn-secondary {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.btn-secondary:hover { background: var(--bg-2); }
+
+/* Info box */
+.info-box {
+  background: var(--green-light);
+  border: 1px solid var(--green-mid);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--green-text);
+  margin-top: 14px;
+}
+
+/* === SCREEN 2: Calculation review === */
+.mat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mat-table th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+.mat-table td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  vertical-align: middle;
+}
+.mat-table td:last-child {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.mat-table tr:last-child td { border-bottom: none; }
+
+.cost-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.cost-row:last-child { border-bottom: none; }
+.cost-row .val { font-family: var(--mono); font-size: 12px; color: var(--text); }
+
+.summary-box {
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 14px;
+  margin-top: 14px;
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+.summary-row .val { font-family: var(--mono); color: var(--text); }
+.summary-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 600;
+  border-top: 1px solid var(--border-2);
+  padding-top: 12px;
+  margin-top: 4px;
+  color: var(--text);
+}
+.summary-total .val { font-family: var(--mono); color: var(--green); }
+
+/* Validity input small */
+.validity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: 10px;
+}
+.validity-row input {
+  width: 60px !important;
+  text-align: center;
+  padding: 7px 8px !important;
+}
+
+/* === SCREEN 3: Result === */
+.result-hero {
+  background: var(--green);
+  border-radius: var(--radius-lg);
+  padding: 22px 20px;
+  text-align: center;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 20px rgba(29,158,117,0.25);
+}
+.result-hero .rh-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: 6px;
+}
+.result-hero .rh-price {
+  font-size: 36px;
+  font-weight: 600;
+  color: white;
+  font-family: var(--mono);
+  letter-spacing: -0.02em;
+}
+.result-hero .rh-sub {
+  font-size: 12px;
+  color: rgba(255,255,255,0.65);
+  margin-top: 4px;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.r-card {
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+}
+.r-card .rc-label { font-size: 11px; color: var(--text-3); margin-bottom: 4px; }
+.r-card .rc-val { font-size: 15px; font-weight: 500; font-family: var(--mono); color: var(--text); }
+
+.validity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--amber-light);
+  color: #7a4f00;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(239,159,39,0.3);
+  margin-bottom: 14px;
+}
+
+.company-info-bar {
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: 10px;
+}
+.company-info-bar strong { color: var(--text); }
+
+/* Alert / error */
+.alert {
+  background: var(--red-light);
+  border: 1px solid rgba(226,75,74,0.3);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #7a1f1f;
+  margin-top: 12px;
+  display: none;
+}
+.alert.show { display: block; }
+
+/* Saved indicator */
+.saved-dot {
+  width: 7px; height: 7px;
+  background: var(--green);
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 4px;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Mobile tweaks */
+@media (max-width: 400px) {
+  .row2 { grid-template-columns: 1fr; }
+  .cards-grid { grid-template-columns: 1fr; }
+}
+
+/* Print hide */
+@media print { body { background: white; } #app { max-width: 100%; } }
+</style>
+</head>
+<body>
+
+  <script>
+function startApp() {
+  // Localiza os elementos
+  const landing = document.getElementById('landing');
+  const app = document.getElementById('app');
+
+  if (landing && app) {
+    // Força o desaparecimento da landing e aparecimento do app
+    landing.setAttribute('style', 'display: none !important');
+    app.setAttribute('style', 'display: flex !important');
+    app.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+}
+
+function goLanding() {
+  const landing = document.getElementById('landing');
+  const app = document.getElementById('app');
+
+  if (landing && app) {
+    app.setAttribute('style', 'display: none !important');
+    landing.setAttribute('style', 'display: flex !important');
+    window.scrollTo(0, 0);
+  }
+}
+</script>
+
+<!-- ============================================
+     LANDING PAGE
+     ============================================ -->
+<div id="landing" class="screen active">
+  <div class="landing-inner">
+    <div class="landing-badge">
+      <span class="saved-dot"></span>
+      100% gratuito · Sem cadastro
+    </div>
+
+    <div class="landing-logo">🧱</div>
+
+    <h1 class="landing-title">
+      Orçamentos de<br><span>obra em 2 minutos</span>
+    </h1>
+
+    <p class="landing-desc">
+      Gere propostas comerciais profissionais para sua construtora ou empresa de reformas — com PDF pronto para enviar ao cliente.
+    </p>
+
+    <div class="landing-features">
+      <div class="feat-item">
+        <div class="feat-icon">📐</div>
+        <span>Cálculo automático por m² com coeficientes SINAPI</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-icon">📄</div>
+        <span>PDF com logo, preço destacado e condições comerciais</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-icon">🔄</div>
+        <span>Seus dados salvos automaticamente no navegador</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-icon">🏗️</div>
+        <span>4 serviços: alvenaria, reboco, contrapiso e pintura</span>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startApp()">
+      Começar agora →
+    </button>
+
+    <p class="landing-footer">
+      Seus dados ficam apenas no seu dispositivo. Nenhum servidor envolvido.
+    </p>
+  </div>
+</div>
+
+<!-- ============================================
+     MAIN APP
+     ============================================ -->
+<div id="app" class="screen">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="app-icon">🧱</div>
+    <div class="app-header-text">
+      <h1>ObraFácil</h1>
+      <p>Gerador de Orçamentos</p>
+    </div>
+    <button class="btn-back" onclick="goLanding()">← Início</button>
+  </div>
+
+  <!-- Step tabs -->
+  <div class="tabs">
+    <div class="tab active" id="tab0" onclick="goTab(0)">1 · Empresa</div>
+    <div class="tab" id="tab1" onclick="goTab(1)">2 · Serviço</div>
+    <div class="tab" id="tab2" onclick="goTab(2)">3 · Resultado</div>
+  </div>
+
+  <!-- ---- STEP 1: Company & Service Setup ---- -->
+  <div class="content" id="s0">
+    <div class="section-label">Dados da empresa</div>
+
+    <!-- Company name + logo upload -->
+    <label>Nome da empresa</label>
+    <div class="logo-area">
+      <div>
+        <input type="text" id="companyName" placeholder="Ex.: Construtora Silva & Filhos"
+          oninput="saveCompanyData()">
+      </div>
+      <div class="logo-box" id="logoBox" title="Clique para adicionar logo"
+        onclick="document.getElementById('logoInput').click()">
+        <span id="logoHint">+<br>Logo</span>
+      </div>
+      <input type="file" id="logoInput" accept="image/*" style="display:none"
+        onchange="handleLogo(this)">
+    </div>
+
+    <!-- Phone / WhatsApp -->
+    <label>Telefone / WhatsApp</label>
+    <input type="tel" id="companyPhone" placeholder="Ex.: (12) 99999-0000"
+      oninput="saveCompanyData()">
+
+    <div class="info-box" id="savedIndicator" style="display:none">
+      <span class="saved-dot"></span> Dados salvos automaticamente no seu navegador.
+    </div>
+
+    <div class="section-label">Tipo de serviço</div>
+
+    <!-- Dynamic service dropdown — populated from JS -->
+    <label>Selecione o serviço</label>
+    <select id="serviceSelect" onchange="onServiceChange()"></select>
+
+    <label>Área total (m²)</label>
+    <input type="number" id="area" placeholder="Ex.: 120" min="1">
+
+    <!-- Dynamic material coefficients — rendered by JS -->
+    <div class="section-label">Coeficientes (editável)</div>
+    <div id="coeffRows"><!-- filled dynamically --></div>
+
+    <div class="section-label">Preços unitários</div>
+    <div id="priceRows"><!-- filled dynamically --></div>
+
+    <div class="row2" style="margin-top:14px">
+      <div>
+        <label>Mão de obra (R$/m²)</label>
+        <input type="number" id="pMDO" value="80" min="0">
+      </div>
+      <div>
+        <label>Margem de lucro (%)</label>
+        <input type="number" id="margin" value="20" min="0" max="500">
+      </div>
+    </div>
+
+    <div id="alertStep1" class="alert">Preencha todos os campos obrigatórios.</div>
+    <button class="btn-primary" onclick="calcAndGo()">Calcular orçamento →</button>
+  </div>
+
+  <!-- ---- STEP 2: Review & Adjust ---- -->
+  <div class="content" id="s1" style="display:none">
+    <div class="section-label">Materiais calculados</div>
+    <table class="mat-table">
+      <thead>
+        <tr>
+          <th>Material</th>
+          <th>Qtd.</th>
+          <th>Unit.</th>
+          <th>Subtotal</th>
+        </tr>
+      </thead>
+      <tbody id="matBody"></tbody>
+    </table>
+
+    <div class="section-label">Custos</div>
+    <div id="costRows"></div>
+
+    <!-- Margin adjustment live -->
+    <div class="summary-box">
+      <div class="summary-row">
+        <span>Custo materiais</span>
+        <span class="val" id="d_matCost">—</span>
+      </div>
+      <div class="summary-row">
+        <span>Mão de obra</span>
+        <span class="val" id="d_mdo">—</span>
+      </div>
+      <div class="summary-row">
+        <span>Custo total</span>
+        <span class="val" id="d_total">—</span>
+      </div>
+      <div class="summary-row">
+        <span>Margem (<span id="d_marginPct">0</span>%)</span>
+        <span class="val" id="d_marginVal">—</span>
+      </div>
+      <div class="summary-total">
+        <span>Preço final</span>
+        <span class="val" id="d_final">—</span>
+      </div>
+    </div>
+
+    <!-- Validity field -->
+    <div class="validity-row">
+      <span>Orçamento válido por</span>
+      <input type="number" id="validityDays" value="7" min="1" max="90">
+      <span>dias</span>
+    </div>
+
+    <button class="btn-primary" onclick="goTab(2)">Ver proposta final →</button>
+    <button class="btn-secondary" onclick="goTab(0)">← Voltar e editar</button>
+  </div>
+
+  <!-- ---- STEP 3: Final Result + PDF ---- -->
+  <div class="content" id="s2" style="display:none">
+
+    <div class="result-hero">
+      <div class="rh-label">TOTAL DO INVESTIMENTO: </div>
+      <div class="rh-price" id="r_final">—</div>
+      <div class="rh-sub" id="r_sub">—</div>
+    </div>
+
+    <div id="r_validity" class="validity-badge" style="display:none">
+      ⏱ Válido por <span id="r_validityText"></span> dias · a partir de hoje
+    </div>
+
+    <div class="cards-grid">
+      <div class="r-card">
+        <div class="rc-label">Custo materiais</div>
+        <div class="rc-val" id="r_matCost">—</div>
+      </div>
+      <div class="r-card">
+        <div class="rc-label">Mão de obra</div>
+        <div class="rc-val" id="r_mdo">—</div>
+      </div>
+      <div class="r-card">
+        <div class="rc-label">Custo total</div>
+        <div class="rc-val" id="r_total">—</div>
+      </div>
+      <div class="r-card">
+        <div class="rc-label">Margem de lucro</div>
+        <div class="rc-val" id="r_margin">—</div>
+      </div>
+    </div>
+
+    <div class="section-label">Lista de materiais</div>
+    <table class="mat-table">
+      <thead>
+        <tr><th>Material</th><th>Qtd.</th><th>Unit.</th><th>Total</th></tr>
+      </thead>
+      <tbody id="r_matBody"></tbody>
+    </table>
+
+    <div class="company-info-bar">
+      Empresa: <strong id="r_company">—</strong><br>
+      <span id="r_phone" style="font-size:12px; color:var(--text-3)"></span>
+    </div>
+
+    <button class="btn-primary" onclick="generatePDF()">⬇ Baixar PDF — Proposta Comercial</button>
+    <button class="btn-secondary" onclick="goTab(0)">← Novo orçamento</button>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+/* ============================================
+   SERVICE CATALOG
+   Expandable: add new services here without
+   touching any other calculation code.
+   Each service defines its own materials with
+   coefficients (quantity per m²) and price defaults.
+   ============================================ */
+const SERVICES = {
+  masonry: {
+    name: "Construção de Alvenaria (Tijolo)",
+    unit: "m²",
+    materials: [
+      { id: "cement",  label: "Cimento",  coeff: 0.80, unit: "sacos",  priceDef: 35.00,  priceLabel: "Cimento (R$/saco)" },
+      { id: "brick",   label: "Tijolo",   coeff: 65,   unit: "un.",    priceDef: 1.20,   priceLabel: "Tijolo (R$/un.)" },
+      { id: "sand",    label: "Areia",    coeff: 0.04, unit: "m³",     priceDef: 120.00, priceLabel: "Areia (R$/m³)" }
+    ]
+  },
+  plaster: {
+    name: "Reboco / Emboço",
+    unit: "m²",
+    materials: [
+      { id: "cement",  label: "Cimento",  coeff: 0.12, unit: "sacos",  priceDef: 35.00,  priceLabel: "Cimento (R$/saco)" },
+      { id: "sand",    label: "Areia",    coeff: 0.025,unit: "m³",     priceDef: 120.00, priceLabel: "Areia (R$/m³)" },
+      { id: "lime",    label: "Cal",      coeff: 0.10, unit: "sacos",  priceDef: 28.00,  priceLabel: "Cal (R$/saco)" }
+    ]
+  },
+  subfloor: {
+    name: "Contrapiso / Regularização",
+    unit: "m²",
+    materials: [
+      { id: "cement",  label: "Cimento",  coeff: 0.18, unit: "sacos",  priceDef: 35.00,  priceLabel: "Cimento (R$/saco)" },
+      { id: "sand",    label: "Areia",    coeff: 0.06, unit: "m³",     priceDef: 120.00, priceLabel: "Areia (R$/m³)" },
+      { id: "gravel",  label: "Brita",    coeff: 0.04, unit: "m³",     priceDef: 140.00, priceLabel: "Brita (R$/m³)" }
+    ]
+  },
+  painting: {
+    name: "Pintura (tinta + selador)",
+    unit: "m²",
+    materials: [
+      { id: "paint",   label: "Tinta",    coeff: 0.40, unit: "L",      priceDef: 22.00,  priceLabel: "Tinta (R$/L)" },
+      { id: "sealer",  label: "Selador",  coeff: 0.15, unit: "L",      priceDef: 18.00,  priceLabel: "Selador (R$/L)" },
+      { id: "roller",  label: "Lixa/mat.",coeff: 0.05, unit: "vb",     priceDef: 15.00,  priceLabel: "Lixa/mat. (R$/m²)" }
+    ]
+  }
+};
+
+/* ============================================
+   STATE — holds all computed values
+   ============================================ */
+let state = {};
+let logoDataURL = null;
+
+/* ============================================
+   LOCAL STORAGE — PERSISTENCE
+   ============================================ */
+
+/** Save company name, phone, and logo to localStorage */
+function saveCompanyData() {
+  const data = {
+    name:  document.getElementById('companyName').value,
+    phone: document.getElementById('companyPhone').value,
+    logo:  logoDataURL
+  };
+  localStorage.setItem('obra_company', JSON.stringify(data));
+  document.getElementById('savedIndicator').style.display = 'block';
+}
+
+/** Load saved company data and populate form fields */
+function loadCompanyData() {
+  const raw = localStorage.getItem('obra_company');
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    if (data.name)  document.getElementById('companyName').value  = data.name;
+    if (data.phone) document.getElementById('companyPhone').value = data.phone;
+    if (data.logo) {
+      logoDataURL = data.logo;
+      renderLogo(data.logo);
+    }
+    if (data.name || data.phone) {
+      document.getElementById('savedIndicator').style.display = 'block';
+    }
+  } catch(e) { /* ignore corrupt data */ }
+}
+
+/* ============================================
+   LOGO HANDLING
+   ============================================ */
+function handleLogo(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    logoDataURL = e.target.result;
+    renderLogo(e.target.result);
+    saveCompanyData(); // persist logo immediately
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderLogo(src) {
+  const box = document.getElementById('logoBox');
+  box.innerHTML = '<img src="' + src + '" alt="Logo">';
+}
+
+/* ============================================
+   SERVICE CATALOG — DYNAMIC RENDERING
+   ============================================ */
+
+/** Populate the service <select> from SERVICES object */
+function buildServiceDropdown() {
+  const sel = document.getElementById('serviceSelect');
+  sel.innerHTML = '';
+  Object.keys(SERVICES).forEach(key => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = SERVICES[key].name;
+    sel.appendChild(opt);
+  });
+}
+
+/** Render coefficient inputs for the selected service */
+function onServiceChange() {
+  const key = document.getElementById('serviceSelect').value;
+  const svc = SERVICES[key];
+
+  // --- Coefficient rows ---
+  const cr = document.getElementById('coeffRows');
+  cr.innerHTML = '';
+  svc.materials.forEach(mat => {
+    cr.innerHTML += `
+      <div class="coeff-row">
+        <span class="coeff-name">${mat.label}</span>
+        <span class="coeff-unit">${mat.unit}/m²</span>
+        <input class="coeff-input" type="number" id="coeff_${mat.id}"
+          value="${mat.coeff}" step="0.001" min="0">
+      </div>`;
+  });
+
+  // --- Price inputs ---
+  const pr = document.getElementById('priceRows');
+  pr.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'row2';
+  svc.materials.forEach(mat => {
+    grid.innerHTML += `
+      <div>
+        <label>${mat.priceLabel}</label>
+        <input type="number" id="price_${mat.id}" value="${mat.priceDef}" min="0" step="0.01">
+      </div>`;
+  });
+  pr.appendChild(grid);
+}
+
+/* ============================================
+   CALCULATION ENGINE
+   ============================================ */
+
+/** Format number as Brazilian currency string */
+function brl(v) {
+  return 'R$ ' + parseFloat(v).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+/** Format a quantity nicely (avoid unnecessary decimals) */
+function fmtQty(v, unit) {
+  if (unit === 'un.' || unit === 'vb') return Math.round(v).toLocaleString('pt-BR');
+  if (v < 1) return v.toFixed(3);
+  return v.toFixed(2);
+}
+
+/** Main calculation — called when user taps "Calcular orçamento" */
+function calcAndGo() {
+  const area = parseFloat(document.getElementById('area').value);
+  if (!area || area <= 0) {
+    document.getElementById('alertStep1').classList.add('show');
+    return;
+  }
+  document.getElementById('alertStep1').classList.remove('show');
+
+  const key   = document.getElementById('serviceSelect').value;
+  const svc   = SERVICES[key];
+  const pMDO  = parseFloat(document.getElementById('pMDO').value)   || 0;
+  const marginPct = parseFloat(document.getElementById('margin').value) || 0;
+
+  // Calculate each material
+  const matLines = svc.materials.map(mat => {
+    const coeff  = parseFloat(document.getElementById('coeff_' + mat.id).value) || mat.coeff;
+    const price  = parseFloat(document.getElementById('price_' + mat.id).value) || mat.priceDef;
+    const qty    = coeff * area;
+    const total  = qty * price;
+    return { label: mat.label, qty, unit: mat.unit, price, total };
+  });
+
+  const matCost   = matLines.reduce((s, m) => s + m.total, 0);
+  const mdoCost   = pMDO * area;
+  const totalCost = matCost + mdoCost;
+  const marginVal = totalCost * (marginPct / 100);
+  const finalPrice = totalCost + marginVal;
+
+  // Store in global state for PDF and result screen
+  state = {
+    serviceName: svc.name,
+    area, matLines, matCost, mdoCost, totalCost,
+    marginPct, marginVal, finalPrice,
+    company: document.getElementById('companyName').value || 'Empresa',
+    phone:   document.getElementById('companyPhone').value || ''
+  };
+
+  renderStep2();
+  goTab(1);
+}
+
+/** Render review screen (step 2) */
+function renderStep2() {
+  // Materials table
+  document.getElementById('matBody').innerHTML = state.matLines.map(m =>
+    `<tr>
+      <td>${m.label}</td>
+      <td>${fmtQty(m.qty, m.unit)} ${m.unit}</td>
+      <td>${brl(m.price)}</td>
+      <td>${brl(m.total)}</td>
+    </tr>`
+  ).join('');
+
+  // Cost rows
+  document.getElementById('costRows').innerHTML = `
+    <div class="cost-row"><span>Materiais</span><span class="val">${brl(state.matCost)}</span></div>
+    <div class="cost-row"><span>Mão de obra (${state.area} m²)</span><span class="val">${brl(state.mdoCost)}</span></div>
+  `;
+
+  // Summary
+  document.getElementById('d_matCost').textContent  = brl(state.matCost);
+  document.getElementById('d_mdo').textContent       = brl(state.mdoCost);
+  document.getElementById('d_total').textContent     = brl(state.totalCost);
+  document.getElementById('d_marginPct').textContent = state.marginPct;
+  document.getElementById('d_marginVal').textContent = brl(state.marginVal);
+  document.getElementById('d_final').textContent     = brl(state.finalPrice);
+
+  renderStep3();
+}
+
+/** Render result screen (step 3) */
+function renderStep3() {
+  const v = parseInt(document.getElementById('validityDays').value) || 7;
+  state.validityDays = v;
+
+  document.getElementById('r_final').textContent    = brl(state.finalPrice);
+  document.getElementById('r_sub').textContent      = state.area + ' m² · ' + state.serviceName;
+  document.getElementById('r_matCost').textContent  = brl(state.matCost);
+  document.getElementById('r_mdo').textContent      = brl(state.mdoCost);
+  document.getElementById('r_total').textContent    = brl(state.totalCost);
+  document.getElementById('r_margin').textContent   = state.marginPct + '%';
+  document.getElementById('r_company').textContent  = state.company;
+  document.getElementById('r_phone').textContent    = state.phone ? '📞 ' + state.phone : '';
+
+  const vBadge = document.getElementById('r_validity');
+  vBadge.style.display = 'inline-flex';
+  document.getElementById('r_validityText').textContent = v;
+
+  document.getElementById('r_matBody').innerHTML = state.matLines.map(m =>
+    `<tr>
+      <td>${m.label}</td>
+      <td>${fmtQty(m.qty, m.unit)} ${m.unit}</td>
+      <td>${brl(m.price)}</td>
+      <td>${brl(m.total)}</td>
+    </tr>`
+  ).join('');
+}
+
+/* ============================================
+   PDF GENERATION
+   Produces a clean A4 commercial proposal
+   ============================================ */
+function generatePDF() {
+  if (!state.finalPrice) { alert('Calcule o orçamento primeiro.'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, pad = 20;
+  let y = 0;
+
+  // --- Header band ---
+  doc.setFillColor(29, 158, 117);
+  doc.rect(0, 0, W, 46, 'F');
+
+  // Logo (if uploaded)
+  if (logoDataURL) {
+    try { doc.addImage(logoDataURL, 'JPEG', pad, 11, 22, 22); } catch(e) {}
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(15); doc.setFont(undefined, 'bold');
+    doc.text(state.company, pad + 28, 22);
+    doc.setFontSize(9); doc.setFont(undefined, 'normal');
+    doc.text('Proposta Comercial', pad + 28, 29);
+    if (state.phone) doc.text('Tel: ' + state.phone, pad + 28, 35);
+  } else {
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16); doc.setFont(undefined, 'bold');
+    doc.text(state.company, pad, 22);
+    doc.setFontSize(9); doc.setFont(undefined, 'normal');
+    doc.text('Proposta Comercial', pad, 30);
+    if (state.phone) doc.text('Tel: ' + state.phone, pad, 37);
+  }
+
+  // Date top-right
+  const dateStr = new Date().toLocaleDateString('pt-BR');
+  doc.setFontSize(8); doc.setTextColor(220, 255, 240);
+  doc.text('Data: ' + dateStr, W - pad, 20, { align: 'right' });
+  doc.text('Válido por ' + state.validityDays + ' dias', W - pad, 27, { align: 'right' });
+
+  y = 56;
+
+  // --- Service description ---
+  doc.setTextColor(40, 40, 40);
+  doc.setFontSize(10); doc.setFont(undefined, 'bold');
+  doc.text('DESCRIÇÃO DO SERVIÇO', pad, y);
+  y += 7;
+  doc.setFontSize(9); doc.setFont(undefined, 'normal');
+  doc.setTextColor(70, 70, 70);
+  doc.text('Serviço: ' + state.serviceName, pad, y); y += 5;
+  doc.text('Área total: ' + state.area + ' m²', pad, y); y += 12;
+
+  // --- Materials table ---
+  doc.setFillColor(240, 250, 246);
+  doc.setDrawColor(180, 225, 210);
+  doc.roundedRect(pad, y - 4, W - pad * 2, 8, 2, 2, 'FD');
+  doc.setTextColor(20, 80, 60);
+  doc.setFontSize(9); doc.setFont(undefined, 'bold');
+  doc.text('LISTA DE MATERIAIS', pad + 3, y + 2.5);
+  y += 12;
+
+  // Table header
+  const cols = [pad, pad + 50, pad + 95, pad + 140];
+  const headers = ['Material', 'Quantidade', 'Preço Unit.', 'Subtotal'];
+  doc.setFontSize(8); doc.setFont(undefined, 'bold'); doc.setTextColor(110, 110, 110);
+  headers.forEach((h, i) => doc.text(h, cols[i], y));
+  y += 3;
+  doc.setDrawColor(210, 210, 210);
+  doc.line(pad, y, W - pad, y);
+  y += 6;
+
+  // Table rows
+  doc.setFont(undefined, 'normal'); doc.setFontSize(9); doc.setTextColor(50, 50, 50);
+  state.matLines.forEach(m => {
+    const row = [
+      m.label,
+      fmtQty(m.qty, m.unit) + ' ' + m.unit,
+      brl(m.price),
+      brl(m.total)
+    ];
+    row.forEach((cell, i) => doc.text(String(cell), cols[i], y));
+    y += 7;
+  });
+  doc.line(pad, y, W - pad, y);
+  y += 12;
+
+  // --- Financial summary ---
+  doc.setFontSize(10); doc.setFont(undefined, 'bold'); doc.setTextColor(40, 40, 40);
+  doc.text('RESUMO FINANCEIRO', pad, y); y += 8;
+
+  const summaryRows = [
+    ['Custo de materiais', brl(state.matCost)],
+    ['Mão de obra (' + state.area + ' m²)', brl(state.mdoCost)],
+    ['Custo total', brl(state.totalCost)],
+    ['Margem de lucro (' + state.marginPct + '%)', brl(state.marginVal)]
+  ];
+  doc.setFont(undefined, 'normal'); doc.setFontSize(9);
+  summaryRows.forEach(([label, val]) => {
+    doc.setTextColor(80, 80, 80); doc.text(label, pad, y);
+    doc.setTextColor(40, 40, 40); doc.text(val, W - pad, y, { align: 'right' });
+    y += 7;
+  });
+  y += 6;
+
+  // --- Final price box (highlighted) ---
+  doc.setFillColor(29, 158, 117);
+  doc.roundedRect(pad, y - 5, W - pad * 2, 18, 3, 3, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(10); doc.setFont(undefined, 'bold');
+  doc.text('PREÇO FINAL', pad + 6, y + 5);
+  doc.setFontSize(14);
+  doc.text(brl(state.finalPrice), W - pad - 4, y + 7, { align: 'right' });
+  y += 26;
+
+  // --- Validity + Terms (footer) ---
+  doc.setFontSize(8); doc.setFont(undefined, 'bold'); doc.setTextColor(60, 60, 60);
+  doc.text('CONDIÇÕES COMERCIAIS', pad, y); y += 6;
+  doc.setFont(undefined, 'normal'); doc.setTextColor(100, 100, 100); doc.setFontSize(7.5);
+  doc.text('• Este orçamento é válido por ' + state.validityDays + ' dias a partir da data de emissão.', pad, y); y += 5;
+  doc.text('• Este é um orçamento estimado. Preços e quantidades de materiais podem variar conforme', pad, y); y += 4.5;
+  doc.text('  as condições do terreno, projeto e disponibilidade de mercado.', pad, y); y += 5;
+  doc.text('• Prazo e forma de pagamento a combinar entre as partes.', pad, y); y += 5;
+  doc.text('• Este documento não constitui contrato. Um contrato formal será emitido separadamente.', pad, y);
+
+  // Bottom bar
+  doc.setFillColor(245, 245, 243);
+  doc.rect(0, 277, W, 20, 'F');
+  doc.setFontSize(7); doc.setTextColor(140, 140, 140);
+  doc.text(state.company + (state.phone ? ' · ' + state.phone : ''), pad, 284);
+  doc.text('Gerado por ObraFácil · ' + dateStr, W - pad, 284, { align: 'right' });
+  doc.text('Orçamento estimado — sujeito a confirmação técnica no local', pad, 290);
+
+  doc.save('orcamento-' + Date.now() + '.pdf');
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+function goTab(i) {
+  ['s0','s1','s2'].forEach((id, j) => {
+    document.getElementById(id).style.display = j === i ? 'block' : 'none';
+  });
+  ['tab0','tab1','tab2'].forEach((id, j) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('active', j === i);
+    if (j < i) el.classList.add('done');
+  });
+  if (i === 2) renderStep3(); // refresh result with latest validity days
+  window.scrollTo(0, 0);
+}
+
+
+
+function goLanding() {
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('landing').classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ============================================
+   INITIALIZATION
+   ============================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  buildServiceDropdown();   // populate service select
+  onServiceChange();        // render coefficients for default service
+  loadCompanyData();        // restore saved company data
+});
+</script>
+</body>
+</html>
